@@ -20,8 +20,8 @@ class LinkedListError(RuntimeError):
 
 
 def _load_library() -> ctypes.CDLL:
-    # ll.py -> python -> bandings -> ana_dizin
-    base_dir = Path(__file__).resolve().parent.parent.parent
+    # core.py -> linkedlist -> python -> bindings -> ana_dizin
+    base_dir = Path(__file__).resolve().parents[3]
     dll_path = base_dir / "build" / "linked_list.dll"
 
     if not dll_path.is_file():
@@ -116,6 +116,15 @@ class LinkedList:
         buf = (c_int64 * length)()
         copied = _lib.ll_to_array(self._handle, buf, c_size_t(length))
         return [int(buf[i]) for i in range(copied)]
+
+    def __getitem__(self, key: int) -> int:
+        return self.get(key)
+
+    def __iter__(self):
+        return iter(self.to_list())
+
+    def __repr__(self):
+        return f"LinkedList({self.to_list()})"
 
 
 if __name__ == "__main__":
