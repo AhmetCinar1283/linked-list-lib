@@ -4,3 +4,11 @@ build/
 *.so
 *.dylib
 *.exe
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+dist/
+*.egg-info/
+scratch/

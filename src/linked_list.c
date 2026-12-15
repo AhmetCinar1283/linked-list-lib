@@ -6,8 +6,6 @@
  */
 #include "linked_list.h"
 
-// master branch
-
 #include <stdlib.h>
 
 /*
