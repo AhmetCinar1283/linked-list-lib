@@ -1,0 +1,11 @@
+{
+  "name": "linked-list-lib",
+  "version": "0.1.0",
+  "description": "Small educational linked list library written in C, compiled to WebAssembly",
+  "type": "module",
+  "main": "linkedlist/index.js",
+  "types": "linkedlist/index.d.ts",
+  "exports": "./linkedlist/index.js",
+  "license": "UNLICENSED",
+  "private": true
+}
