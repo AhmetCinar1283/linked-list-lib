@@ -1,5 +1,6 @@
 import ctypes
 import os
+import sys
 from ctypes import POINTER, byref, c_char_p, c_int, c_int64, c_size_t, c_void_p
 from enum import IntEnum
 from pathlib import Path
@@ -22,7 +23,14 @@ class LinkedListError(RuntimeError):
 def _load_library() -> ctypes.CDLL:
     # core.py -> linkedlist -> python -> bindings -> ana_dizin
     base_dir = Path(__file__).resolve().parents[3]
-    dll_path = base_dir / "build" / "linked_list.dll"
+    # Dosya adı build.sh ile aynı kuralı izler
+    if sys.platform == "win32":
+        lib_name = "linked_list.dll"
+    elif sys.platform == "darwin":
+        lib_name = "liblinked_list.dylib"
+    else:
+        lib_name = "liblinked_list.so"
+    dll_path = base_dir / "build" / lib_name
 
     if not dll_path.is_file():
         raise FileNotFoundError(f"DLL bulunamadı: {dll_path}")

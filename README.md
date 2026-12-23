@@ -1,30 +1,61 @@
 # linked-list-lib
 
-Small educational singly linked list library written in C, designed to be
-easy to call from other languages (Python, Go, Rust, WebAssembly) through a
-plain C API.
+[![CI](https://github.com/AhmetCinar1283/linked-list-lib/actions/workflows/ci.yml/badge.svg)](https://github.com/AhmetCinar1283/linked-list-lib/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/linked-list-wasm)](https://www.npmjs.com/package/linked-list-wasm)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Educational project.** It is built to learn pointers, memory management and
-> FFI. For real work, native lists/arrays are faster.
+A small singly linked list written in C with a plain C API, built to be called
+from other languages. One C core, several thin bindings.
 
-## Features
+> **Educational project.** Made to learn pointers, manual memory management and
+> FFI. For real workloads, native lists and arrays are faster: a linked list
+> scatters nodes across memory and every cross-language call has a cost.
 
-- Opaque `LinkedList` type, `ll_` prefixed functions, `int64_t` values
-- `push_front`, `push_back`, `pop_front`, `get`, `length`, `to_array`
-- Status codes instead of crashes on `NULL`, empty list or bad index
-- Leak-checking test suite (no external dependencies)
+| Language | Package | Status |
+|---|---|---|
+| C | this repo (`include/`, `src/`) | done |
+| JavaScript / TypeScript (Node, browsers, bundlers) | [`linked-list-wasm`](https://www.npmjs.com/package/linked-list-wasm) | published, v0.1.0 |
+| Python | `bindings/python` (ctypes) | works from source, not on PyPI yet |
+| Go, Rust | | planned |
 
-## Build and test
+## Quick start
 
-Requires `gcc`.
+**JavaScript** (WebAssembly build, no native compiler needed):
 
 ```bash
-./build.sh test      # build and run tests
-./build.sh example   # build and run examples/main.c
-./build.sh lib       # build shared library into build/ (.dll / .so / .dylib)
+npm install linked-list-wasm
 ```
 
-## Usage (C)
+```js
+import { load } from "linked-list-wasm";
+
+const { LinkedList } = await load();
+const list = new LinkedList();
+list.pushBack(10);
+list.pushFront(5);
+console.log(list.toArray()); // [5n, 10n]  (values are BigInt)
+list.close();                // frees WebAssembly memory
+```
+
+**Python** (from a clone of this repo, needs `gcc`):
+
+```bash
+./build.sh lib
+cd bindings/python
+python example.py
+```
+
+```python
+from linkedlist import LinkedList
+
+lst = LinkedList()
+lst.push_back(10)
+lst.push_front(5)
+print(lst, len(lst), lst[1])   # LinkedList([5, 10]) 2 10
+lst.close()
+```
+
+**C**:
 
 ```c
 #include "linked_list.h"
@@ -39,7 +70,7 @@ if (ll_get(list, 1, &v) == LL_OK) { /* v == 10 */ }
 ll_destroy(list);
 ```
 
-## API
+## C API
 
 | Function | Description |
 |---|---|
@@ -52,15 +83,63 @@ ll_destroy(list);
 | `ll_status_str(status)` | Human-readable status message |
 
 Functions that can fail return an `ll_status`: `LL_OK`, `LL_ERR_NULL`,
-`LL_ERR_NOMEM`, `LL_ERR_EMPTY`, `LL_ERR_INDEX`.
+`LL_ERR_NOMEM`, `LL_ERR_EMPTY`, `LL_ERR_INDEX`. Passing `NULL` never crashes.
+
+## Build and test
+
+Requires `gcc` (or set `CC`). On Windows use Git Bash.
+
+```bash
+./build.sh test      # build and run the C tests
+./build.sh example   # build and run examples/main.c
+./build.sh lib       # shared library in build/ (.dll / .so / .dylib)
+./build.sh wasm      # WebAssembly build (needs Emscripten, see below)
+```
+
+The WebAssembly build needs [emsdk](https://github.com/emscripten-core/emsdk).
+`build.sh wasm` activates it from `EMSDK_DIR` if `emcc` is not on `PATH`.
+
+## Design notes
+
+Decisions worth explaining, since the point of the project is learning:
+
+- **Opaque type.** `LinkedList` is only declared in the header; `Node` and the
+  struct layout live in the `.c` file. Callers (and other languages) only hold a
+  pointer, so the internals can change without breaking any binding.
+- **Status codes instead of exceptions or `assert`.** Every failure is a
+  return value with a stable number, so each binding can map it to its own
+  error type (`LinkedListError` in Python and JS).
+- **The allocating side frees.** `ll_create` / `ll_destroy` come as a pair, so a
+  list is always freed by the same C runtime that allocated it. This matters
+  across FFI, where a different language runtime must never call `free()` on it.
+- **Fixed-width types.** `int64_t` and `size_t` instead of `int` and `long`,
+  because `long` is 32-bit on Windows and 64-bit on Linux.
+- **`ll_to_array` exists to cut FFI calls.** Reading `n` elements with `ll_get`
+  costs `n` calls *and* walks the list from the head each time (`O(n²)`).
+  One `ll_to_array` call copies everything in a single pass. The caller owns the
+  output buffer, so no memory crosses the language boundary.
+- **Leak detection without sanitizers.** The tests swap `malloc`/`free` for
+  counting versions (`-DLL_TEST_ALLOC`) and fail if any node is left allocated.
+  This works on MinGW, which has no AddressSanitizer. On Linux and macOS the
+  tests additionally run with ASan and UBSan.
+- **`tail` pointer.** `push_back` is `O(1)` instead of walking the whole list.
+
+## Limitations
+
+- Values are `int64_t` only (no generics, no arbitrary payloads).
+- Singly linked: no `pop_back`, no insertion at an index, no removal by value.
+- Not thread-safe.
+- JavaScript returns `BigInt` because 64-bit integers do not fit in a `Number`.
 
 ## Roadmap
 
 - [x] C core and tests
-- [ ] Python binding (ctypes)
+- [x] Python binding (ctypes)
+- [x] WebAssembly build, npm package
+- [x] CI on Linux, macOS, Windows
+- [ ] `ll_remove`, `ll_reverse`
+- [ ] PyPI package (wheels for each OS)
 - [ ] Go and Rust bindings
-- [ ] WebAssembly build, npm package (Node, React, Next.js)
-- [ ] PyPI package
 
 ## License
 
