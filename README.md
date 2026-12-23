@@ -64,4 +64,4 @@ Functions that can fail return an `ll_status`: `LL_OK`, `LL_ERR_NULL`,
 
 ## License
 
-TBD
+MIT, see [LICENSE](LICENSE).

@@ -1,11 +1,35 @@
 {
-  "name": "linked-list-lib",
+  "name": "linked-list-wasm",
   "version": "0.1.0",
   "description": "Small educational linked list library written in C, compiled to WebAssembly",
   "type": "module",
-  "main": "linkedlist/index.js",
-  "types": "linkedlist/index.d.ts",
-  "exports": "./linkedlist/index.js",
-  "license": "UNLICENSED",
-  "private": true
+  "main": "./linkedlist/index.js",
+  "types": "./linkedlist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./linkedlist/index.d.ts",
+      "default": "./linkedlist/index.js"
+    }
+  },
+  "files": [
+    "linkedlist/index.js",
+    "linkedlist/index.d.ts",
+    "linkedlist/linked_list_wasm.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": ["linked-list", "wasm", "webassembly", "c", "educational"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AhmetCinar1283/linked-list-lib.git",
+    "directory": "bindings/js"
+  },
+  "bugs": {
+    "url": "https://github.com/AhmetCinar1283/linked-list-lib/issues"
+  },
+  "homepage": "https://github.com/AhmetCinar1283/linked-list-lib#readme",
+  "engines": {
+    "node": ">=18"
+  }
 }
